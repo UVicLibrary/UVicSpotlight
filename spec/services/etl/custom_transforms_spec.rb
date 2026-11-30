@@ -2,6 +2,28 @@
 require 'rails_helper'
 
 RSpec.describe Etl::CustomTransforms do
+  let(:pipeline) { double }
+  let(:resource) { double(Spotlight::Resources::Upload) }
+
+  before do
+    allow(pipeline).to receive(:source).and_return(resource)
+  end
+
+  describe 'indexing file type' do
+    let(:pipeline) { double }
+    let(:resource) { double(Spotlight::Resources::Upload) }
+
+    before do
+      allow(pipeline).to receive(:source).and_return(resource)
+      allow(resource).to receive(:file_type).and_return("image")
+    end
+
+    it 'indexes the file type' do
+      expect(Etl::CustomTransforms::AddFileTypeTransform.call({}, pipeline))
+        .to eq({ "resource_file_type_ssi" => "image" })
+    end
+  end
+
   describe 'date indexing' do
     let(:date_key)  { "spotlight_upload_dc_Date_tesi" }
 
@@ -292,7 +314,7 @@ RSpec.describe Etl::CustomTransforms do
       end
   end
 
-  describe 'facet_indexing' do
+  describe 'facet indexing' do
     let(:data) do
       {
         "spotlight_upload_dc_Subjects_tesim" => "Subject",
@@ -324,4 +346,118 @@ RSpec.describe Etl::CustomTransforms do
       ))
     end
   end
+
+  describe 'indexing sort fields' do
+    describe 'title sort' do
+
+      context 'item with a title' do
+        it 'indexes the title' do
+          expect(Etl::CustomTransforms::AddSortFieldsTransform.call({ "full_title_tesim" => "Title" }, pipeline))
+            .to eq({ "full_title_tesim" => "Title", "sort_title_ssi" => "Title" })
+        end
+      end
+
+      context 'item with no title' do
+        before { allow(resource).to receive(:compound_id).and_return("1-1") }
+
+        it 'indexes the document id' do
+          expect(Etl::CustomTransforms::AddSortFieldsTransform.call({}, pipeline))
+            .to eq({ "sort_title_ssi" => "1-1" })
+        end
+      end
+    end
+  end
+
+  describe 'indexing compound object fields' do
+    context 'with a compound object' do
+      let(:resource) { Spotlight::Resources::Upload.new(compound_ids: ["1-1", "1-2"]) }
+
+      before do
+        allow(SolrDocument).to receive(:find).and_return(SolrDocument.new(resource_file_type_ssi: "image"))
+      end
+
+      it "indexes compound_ids and first child's file type" do
+        expect(Etl::CustomTransforms::AddCompoundObjectFieldsTransform.call({}, pipeline))
+          .to eq({ "compound_ids_ssim" => ["1-1", "1-2"], "child_file_type_ssi" => "image" })
+      end
+    end
+
+    context 'without a compound object' do
+      before do
+        allow(resource).to receive(:compound_ids).and_return([])
+      end
+
+      it "does not index compound object fields" do
+        expect(Etl::CustomTransforms::AddCompoundObjectFieldsTransform.call({ "random_data_ssi" => "random" }, pipeline))
+          .to eq({ "random_data_ssi" => "random" })
+      end
+    end
+  end
+
+  describe 'child object fields' do
+    context 'WITHOUT a child object' do
+      it 'returns the data hash' do
+        expect(Etl::CustomTransforms::AddChildObjectFieldsTransform.call({ id: "1-3" }, pipeline))
+          .to eq({ id: "1-3" })
+      end
+    end
+
+    context 'with a child object' do
+      before do
+        allow_any_instance_of(ActiveRecord::Relation).to receive(:find)
+          .and_return(Spotlight::Resources::Upload.new(id: 1, exhibit_id: 1, compound_ids: ["1-3"]))
+      end
+
+      it 'indexes the parent id' do
+        expect(Etl::CustomTransforms::AddChildObjectFieldsTransform.call({ id: "1-3" }, pipeline))
+          .to eq({ id: "1-3", "parent_ids_ssim" => ["1-1"] })
+      end
+    end
+  end
+
+  describe 'indexing file URL' do
+    context 'with a compound object or image' do
+      before { allow(resource).to receive(:file_type).and_return("image") }
+
+      it 'returns the data hash' do
+        expect(Etl::CustomTransforms::AddUploadFileUrlTransform.call({ "random_data_ssi" => "random" }, pipeline))
+          .to eq({ "random_data_ssi" => "random" })
+      end
+    end
+
+    context 'with a different file type' do
+      let(:upload) { double(Spotlight::FeaturedImage) }
+
+      before do
+        allow(resource).to receive(:file_type).and_return("video")
+        allow(resource).to receive(:upload).and_return(upload)
+        allow(upload).to receive(:image_url).and_return("path/to/file")
+      end
+
+      it 'returns the data hash' do
+        expect(Etl::CustomTransforms::AddUploadFileUrlTransform.call({ "random_data_ssi" => "random" }, pipeline))
+          .to eq({ "random_data_ssi" => "random",
+                   "upload_file_url_ssi" => "path/to/file" })
+      end
+    end
+  end
+
+  describe 'indexing 3D model' do
+    context 'with a 3D model URL' do
+      it 'indexes Kompakkt model ID' do
+        expect(Etl::CustomTransforms::AddModelIdTransform.call(
+          { "spotlight_upload_3d_model_url_tesim" => "https://kompakkt.de/entity/foo" }, pipeline)
+        ).to eq({ "spotlight_upload_3d_model_url_tesim" => "https://kompakkt.de/entity/foo",
+                  "spotlight_upload_3d_model_id_tesim" => "foo" })
+      end
+    end
+
+    context 'without a 3D model URL' do
+      it 'returns the data hash' do
+        expect(Etl::CustomTransforms::AddModelIdTransform.call({ "random_data_ssi" => "random" }, pipeline))
+          .to eq({ "random_data_ssi" => "random" })
+      end
+    end
+  end
+
 end

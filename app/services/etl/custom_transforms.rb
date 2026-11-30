@@ -11,11 +11,19 @@ module Etl
       data.merge({ 'resource_file_type_ssi' => pipeline.source.file_type })
     end
 
-    AddCompoundFileTypeTransform = lambda do |data, pipeline|
-      return data unless pipeline.source.file_type == 'compound object'
-      # Get the file type of the first child document/resource. We expect all children of a
-      # compound object to have the same file type.
-      data.merge({ "child_file_type_ssi" => SolrDocument.find(pipeline.source.compound_ids[0]).file_type })
+    AddCompoundObjectFieldsTransform = lambda do |data, pipeline|
+      return data unless pipeline.source.compound_ids.present?
+      # Get the file type of the first child document/resource so we know what file viewer to use.
+      # We expect all children of a compound object to have the same file type.
+      data.merge({ 'compound_ids_ssim' => pipeline.source.compound_ids,
+                   "child_file_type_ssi" => SolrDocument.find(pipeline.source.compound_ids[0]).file_type })
+    end
+
+    AddChildObjectFieldsTransform = lambda do |data, _pipeline|
+      parent_resource = Spotlight::Resource.where.not(compound_ids: nil).find { |r| r.compound_ids.include?(data[:id]) }
+      return data unless parent_resource
+      # Index the parent's document id
+      data.merge({ "parent_ids_ssim" => [parent_resource.compound_id] })
     end
 
     AddModelIdTransform = lambda do |data, _pipeline|
@@ -25,19 +33,9 @@ module Etl
     end
 
     AddSortFieldsTransform = lambda do |data, pipeline|
-      data.merge({ 'sort_title_ssi' => pipeline.source.sidecar.data['configured_fields']['full_title_tesim'] })
-      # TO DO: add date created sort option
-    end
-
-    AddCompoundIdsTransform = lambda do |data, pipeline|
-      return data unless pipeline.source.compound_ids.present?
-      data.merge({ 'compound_ids_ssim' => pipeline.source.compound_ids })
-    end
-
-    AddParentIdTransform = lambda do |data, _pipeline|
-      parent_resource = Spotlight::Resource.where.not(compound_ids: nil).find { |r| r.compound_ids.include?(data[:id]) }
-      return data unless parent_resource
-      data.merge({ "parent_ids_ssim" => parent_resource.compound_id })
+      sort_title = data['full_title_tesim'] || pipeline.source.compound_id # Use SolrDocument id as a fallback
+      data.merge({ 'sort_title_ssi' => sort_title })
+      # TO DO: add date created sort options
     end
 
     # Index facet fields as ssim to preserve capitalization (tesim and ftesim fields are automatically
