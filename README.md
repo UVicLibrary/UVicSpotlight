@@ -1,6 +1,6 @@
 # Spotlight 2024
 
-This is a heavily customized instance of [Spotlight v.3](https://github.com/projectblacklight/spotlight), which the [University of Victoria Libraries](https://www.uvic.ca/library/) uses in production for its [digital exhibits](https://exhibits.library.uvic.ca/).
+This is a heavily customized instance of [Spotlight v.4](https://github.com/projectblacklight/spotlight), which the [University of Victoria Libraries](https://www.uvic.ca/library/) uses in production for its [digital exhibits](https://exhibits.library.uvic.ca/).
 
 We use a combination of Ubuntu on WSL 2 and Docker for our development environments. Although we don't distribute a Docker image ourselves, you can create docker containers for the backend components and connect the Spotlight app to them.
 
@@ -147,3 +147,42 @@ Run `rails spotlight:admin` and follow the prompts.
 Run `rails s -b 0.0.0.0`. The app should now be running at `localhost:3000`.
 
 If you restart your computer, remember to also restart the database (`sudo service start mariadb`) and Solr.
+
+## Running Tests
+
+### Set up Test Database and Solr
+
+1. Create the test database and load the database schema:
+
+  ```
+  rails db:create RAILS_ENV=test
+  rails db:schema:load RAILS_ENV=test
+  ```
+
+2. Create a Solr test core called "test" (if you name it something else, remember to change the URL in `config/blacklight.yml` ). 
+
+  After [creating the development Solr core above](#create-a-solr-core), run the following steps from UVicSpotlight's root directory:
+  ```bash
+  # You may need to run the following commands with sudo.
+  
+  # Create a dir in Rails.root/solr/data, then a dataDir
+  mkdir -p solr/data/test/data
+  
+  # Copy the config files from the dev core
+  cp solr/data/blacklight-core/config solr/data/test/config -R
+  
+  # Ensure the Solr user has permissions to modify the new core
+  chown 8983:8983 solr/data/test -R
+  ```
+
+3. Go to the **Solr Dashboard (localhost:8983) > Core Admin > Add Core**. Fill out the pop-up form like so:
+
+```
+name: test
+instanceDir: /var/solr/data/test
+dataDir: /var/solr/data/blacklight-core/test
+config: conf/solrconfig.xml
+schema: conf/schema.xml
+```
+
+  You should now have a new core called `test` with the same configuration as your dev Solr core.
