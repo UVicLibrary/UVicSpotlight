@@ -1,5 +1,4 @@
 # frozen_string_literal: true
-require 'rails_helper'
 
 RSpec.describe Spotlight::FieldMetadata do
   subject { described_class.new(exhibit, repository, blacklight_config) }
