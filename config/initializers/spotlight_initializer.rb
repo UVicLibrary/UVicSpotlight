@@ -4,6 +4,10 @@ require 'spotlight/upload_field_config'
 # Note that your chosen model must include Spotlight::User mixin
 # Spotlight::Engine.config.user_class = '::User'
 
+unless Rails.env.development?
+	Spotlight::Engine.config.assign_default_roles_to_first_user = false
+end
+
 # ==> Blacklight configuration
 # Spotlight uses this upstream configuration to populate settings for the curator
 # Spotlight::Engine.config.catalog_controller_class = '::CatalogController'
