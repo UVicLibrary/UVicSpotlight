@@ -186,3 +186,18 @@ schema: conf/schema.xml
 ```
 
   You should now have a new core called `test` with the same configuration as your dev Solr core.
+  
+### Running tests
+
+Note that we use the [Database Cleaner gem](https://github.com/DatabaseCleaner/database_cleaner-active_record) to reset the database after each test. We also delete everything in the Solr test core after each test.
+
+```
+# Run the whole test suite
+rspec spec
+
+# Run a specific file
+rspec spec/path/to/file_spec.rb
+
+# Run an example or (context/describe) block on line 89 of a specific file
+rspec spec/path/to/file_spec.rb:83
+```

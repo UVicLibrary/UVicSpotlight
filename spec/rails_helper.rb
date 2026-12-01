@@ -6,7 +6,7 @@ require_relative '../config/environment'
 abort("The Rails environment is running in production mode!") if Rails.env.production?
 # Uncomment the line below in case you have `--require rails_helper` in the `.rspec` file
 # that will avoid rails generators crashing because migrations haven't been run yet
-# return unless Rails.env.test?
+return unless Rails.env.test?
 require 'rspec/rails'
 # Add additional requires below this line. Rails is not loaded until this point!
 
@@ -70,4 +70,32 @@ RSpec.configure do |config|
   config.filter_rails_from_backtrace!
   # arbitrary gems may also be filtered via:
   # config.filter_gems_from_backtrace("gem name")
+
+  config.before(:suite) do
+    DatabaseCleaner.strategy = :truncation
+    DatabaseCleaner.clean_with(:truncation)
+  end
+
+  config.before(:each) do |_example|
+    DatabaseCleaner.start
+  end
+
+  config.after do
+    abort("Not cleaning database/Solr because we're not running in test mode!") unless Rails.env.test?
+    # Clean database with gem
+    DatabaseCleaner.clean
+    # Clean Solr test core
+    RSolr.connect(url: Blacklight.connection_config[:url]).delete_by_query "*:*"
+    # Ensuring we have a clear job queue between each spec.
+    ActiveJob::Base.queue_adapter.enqueued_jobs  = []
+    ActiveJob::Base.queue_adapter.performed_jobs = []
+  end
+
+  # Copied from blacklight
+  config.include PresenterTestHelpers, type: :presenter
+
+  # For signing in users, etc.
+  config.include Devise::Test::IntegrationHelpers, type: :request
+  config.include Devise::Test::ControllerHelpers, type: :view
+  config.include Devise::Test::IntegrationHelpers, type: :feature
 end
