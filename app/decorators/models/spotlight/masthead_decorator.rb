@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# OVERRIDE Spotlight v.4.7.0:
+# OVERRIDE Spotlight v.4.7.1:
 # Set the masthead to display:true by default for newly-created mastheads
 module Spotlight
   module MastheadDecorator

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# OVERRIDE Spotlight v.4.7.0:
+# OVERRIDE Spotlight v.4.7.1:
 # - Instead of error-ing out on missing/deleted featured images or
 #   missing/deleted image.images, add a "Image not found" message to the export.
 # - Write exhibit exports to a tmpfile so we can stream it later instead of reading

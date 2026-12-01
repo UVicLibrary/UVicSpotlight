@@ -20,7 +20,7 @@ module Spotlight
       @child_docs = @document.child_docs
     end
 
-    # OVERRIDE spotlight v.4.7.0: Save and reindex the resource
+    # OVERRIDE spotlight v.4.7.1: Save and reindex the resource
     def update
       @document = search_service.fetch params[:id]
       @document.update(current_exhibit, solr_document_params)
@@ -86,7 +86,7 @@ module Spotlight
 
     private
 
-    # OVERRIDE Spotlight v.4.7.0 - Remove leading and trailing whitespace in
+    # OVERRIDE Spotlight v.4.7.1 - Remove leading and trailing whitespace in
     # metadata values before saving them
     def solr_document_params
       super.tap do |results|

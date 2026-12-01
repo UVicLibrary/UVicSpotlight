@@ -2,7 +2,7 @@ module Spotlight
   module Resources
     module UploadControllerDecorator
 
-      # OVERRIDE Spotlight v.4.7.0: Reindex items right away instead of deferring to Sidekiq
+      # OVERRIDE Spotlight v.4.7.1: Reindex items right away instead of deferring to Sidekiq
       # because users expect to see the item right away.
       def create
         super
@@ -11,7 +11,7 @@ module Spotlight
 
       private
 
-      # OVERRIDE Spotlight v.4.7.0: Create a featured image for compound objects, even if
+      # OVERRIDE Spotlight v.4.7.1: Create a featured image for compound objects, even if
       # there is no file attached. This is required for proper manifest generation.
       def build_resource
         @resource ||= begin
