@@ -1,14 +1,16 @@
 # frozen_string_literal: true
 
+# OVERRIDE Spotlight v.4.7.1:
+# - Set file name when saving a Spotlight::Resources::Upload
+# - Index thumbnails for non-image file types
 module Spotlight
   module Resources
     module UploadDecorator
 
       # Modified to fit file types other than images.
       def to_solr
-        # return {} unless upload&.file_present?
         if self.file_type == "image"
-          return image_index_fields
+          image_index_fields
         else
           { Spotlight::Engine.config.thumbnail_field => ThumbnailService.new(self).create_thumbnail }
         end
@@ -22,16 +24,12 @@ module Spotlight
       private
 
       def image_index_fields
-        spotlight_routes = Spotlight::Engine.routes.url_helpers
-        riiif = Riiif::Engine.routes.url_helpers
-
         dimensions = Riiif::Image.new(upload_id).info
-
         {
           spotlight_full_image_width_ssm: dimensions.width,
           spotlight_full_image_height_ssm: dimensions.height,
-          Spotlight::Engine.config.thumbnail_field => riiif.image_path(upload, size: '!400,400'),
-          Spotlight::Engine.config.iiif_manifest_field => spotlight_routes.manifest_exhibit_solr_document_path(exhibit, compound_id)
+          Spotlight::Engine.config.thumbnail_field => Spotlight::Engine.config.iiif_service.thumbnail_url(upload),
+          Spotlight::Engine.config.iiif_manifest_field => Spotlight::Engine.config.iiif_service.manifest_url(exhibit, self)
         }
       end
 
