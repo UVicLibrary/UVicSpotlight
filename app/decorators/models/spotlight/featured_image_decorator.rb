@@ -1,9 +1,16 @@
-Spotlight::FeaturedImage.class_eval do
+# frozen_string_literal: true
 
-  def iiif_url
-    return unless iiif_service_base.present?
-    extension = (self.image.try(:identifier).try(:include?, '.png') ? 'png' : 'jpg' )
-    [iiif_service_base, iiif_region || 'full', image_size.join(','), '0', "default.#{extension}"].join('/')
+# OVERRIDE Spotlight v.4.7.1:
+# - Use the correct extension for pngs (including masthead, etc.) in IIIF urls
+module Spotlight
+  module FeaturedImageDecorator
+
+    def iiif_url
+      return if iiif_service_base.blank?
+      extension = (self.image.try(:identifier).try(:include?, '.png') ? 'png' : 'jpg' )
+      [iiif_service_base, iiif_region || 'full', image_size.join(','), '0', "default.#{extension}"].join('/')
+    end
+
   end
-
 end
+Spotlight::FeaturedImage.prepend(Spotlight::FeaturedImageDecorator)
