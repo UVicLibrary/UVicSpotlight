@@ -1,34 +1,39 @@
 <!-- prettier-ignore -->
 <script async defer>
     (g=>{var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,u=()=>h||(h=new Promise(async(f,n)=>{await (a=m.createElement("script"));e.set("libraries",[...r]+"");for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));a.nonce=m.querySelector("script[nonce]")?.nonce||"";m.head.append(a)}));d[l]?console.warn(p+" only loads once. Ignoring:",g):d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))
-    e.set("region", "CA")})
+        e.set("region", "CA")})
     ({key: "<%= Rails.application.credentials.gmaps_api_key %>", v: "weekly"});
 </script>
 
 <style>
-  #map {
-    height: 400px;  /* The height is 400 pixels */
-    width: 100%;  /* The width is the width of the web page */
-    margin-bottom: 1rem;
-  }
+    #map {
+        height: 400px;  /* The height is 400 pixels */
+        width: 100%;  /* The width is the width of the web page */
+        margin-bottom: 1rem;
+    }
 </style>
 
 <script src="https://unpkg.com/@googlemaps/markerclusterer/dist/index.min.js"></script>
 
 <script type="module">
     var items = <%= raw google_map_block.getsolr.to_json %>;
-    var exhibit_slug = "<%= raw google_map_block.get_exhibit_slug %>";
     var id = "<%= google_map_block.object_id %>"; // Ensures unique ID per map
-    var loc = "spotlight_upload_dc_Coverage-Spatial_Location_tesim";
-    var coordinates = "spotlight_upload_dc_box_tesim"
+    var title_key = "full_title_tesim";
+    var thumbnail_key = "thumbnail_url_ssm";
+    var description_key = "spotlight_upload_dc_description_tesim";
+    var location_key = "spotlight_upload_dc_Coverage-Spatial_Location_tesim";
+    var coordinates_key = "spotlight_upload_dc_box_tesim";
     var openInfoWindow;
+
+    function getLink(item) {
+        var exhibit_slug = "<%= raw google_map_block.get_exhibit_slug %>";
+        return '/spotlight/' + exhibit_slug + '/catalog/' + item.id;
+    }
 
     async function initMap() {
         // Request needed libraries.
         const { Map, InfoWindow } = await google.maps.importLibrary("maps");
-        const { AdvancedMarkerElement, PinElement } = await google.maps.importLibrary(
-            "marker",
-        );
+        const { AdvancedMarkerElement, PinElement } = await google.maps.importLibrary("marker");
         const {LatLngBounds} = await google.maps.importLibrary("core");
         var map = new google.maps.Map(document.getElementById("map"), {
             zoom: 3,
@@ -41,34 +46,41 @@
         });
         // Add some markers to the map.
         const markers = locations.map((position, i) => {
-            const title = items[i].full_title_tesim[0];
+            const title = String(items[i][title_key]);
+            const thumbnail = String(items[i][thumbnail_key]);
+            const description = items[i][description_key] == null? "" : String(items[i][description_key]);
+            const link = getLink(items[i]);
+            const location = items[i][location_key] == null? "" : String(items[i][location_key]).split(";");
+            // Content box for infoWindow that's displayed when marker is clicked
             const content =
               '<h4>' + title + '</h4>'+
               '<div style="display: table;">'+
               '<div style="display: table-row">'+
-              '<div style="display: table-cell;"><img src="'+ items[i].thumbnail_url_ssm[0] +'" alt ="" height="60" width = "60"/></div>'+
-              '<div style="display: table-cell; vertical-align: top; padding-left: 10px;">'+ (items[i].spotlight_upload_dc_description_tesim == null? "" : items[i].spotlight_upload_dc_description_tesim) +'</div>'+
+              '<div style="display: table-cell;"><img src="'+ thumbnail +'" alt ="" height="60" width = "60"/></div>'+
+              '<div style="display: table-cell; vertical-align: top; padding-left: 10px;">'+ description +'</div>'+
               '</div>'+
               '<div style="display: table-row">'+
-              '<div style="display: table-cell; padding-top:5px;""><a href = '+'/spotlight/' + exhibit_slug + '/catalog/' + items[i].id+'>View</a></div>'+
-              '<div style="display: table-cell; text-align: right">'+ (items[i][loc] == null? "": items[i][loc][0].split(";")[0]) +'</div>'+
+              '<div style="display: table-cell; padding-top:5px;""><a href = '+ link +'>View</a></div>'+
+              '<div style="display: table-cell; text-align: right">'+ location +'</div>'+
               '</div>'+
               '</div>';
 
             const marker = new google.maps.marker.AdvancedMarkerElement({
                 position,
+                gmpClickable: true, //required for marker element to be clickable
             });
             const infoWindow = new google.maps.InfoWindow({
                 content: content,
                 ariaLabel: title,
             });
             // open info window when marker is clicked
-            marker.addListener("click", () => {
+            marker.addEventListener("gmp-click", () => {
                 if(openInfoWindow != undefined) {
                     openInfoWindow.close();
                 }
                 openInfoWindow = infoWindow;
                 openInfoWindow.open(map, marker);
+                // clicking the map should close the infowindow
                 map.addListener("click", () => {
                     openInfoWindow.close();
                 });
@@ -86,14 +98,14 @@
     }
 
     const locations = [];
-    var coordinate;
+    var coordinateRegex = RegExp(/-?\d{1,3}\.\d+/g);
     var lat;
     var lng;
+    // Create valid lat lng format from coordinates
     for(let index = 0; index < items.length; index++) {
-        coordinate = RegExp(/-?\d{1,3}\.\d+/g);
-        lat = parseFloat(items[index][coordinates][0].match(coordinate)[0]);
-        lng = parseFloat(items[index][coordinates][0].match(coordinate)[1]);
-        locations.push({ lat: lat, lng: lng });
+        lat = parseFloat(items[index][coordinates_key][0].match(coordinateRegex)[0]);
+        lng = parseFloat(items[index][coordinates_key][0].match(coordinateRegex)[1]);
+        locations.push({lat: lat, lng: lng});
     }
 
     initMap();
