@@ -43,6 +43,7 @@ Rails.application.routes.draw do
   get "/spotlight/:exhibit_id/map", to: "spotlight/resources#google_map", as: :map
   get "/spotlight/:exhibit_id/mirador/:id", to: "spotlight/catalog#mirador", as: :mirador
 
+  delete "/admin_users/remove_admin/:id", to: "spotlight/admin_users#remove_admin", as: :remove_admin
 
   # For details on the DSL available within this file, see http://guides.rubyonrails.org/routing.html
 end

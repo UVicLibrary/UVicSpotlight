@@ -1,0 +1,15 @@
+en:
+  spotlight:
+    admin_users:
+      create:
+        error: There was a problem adding the user as an exhibits administrator
+        success: Added user as an administrator
+      index:
+        destroy: Delete user
+        remove_admin: Remove from admin role
+      remove_admin:
+        success: User removed from site administrator role
+        error: There was a problem removing the user from the site administrator role
+      destroy:
+        success: User %{email} deleted
+        error: There was a problem deleting the user %{email}
