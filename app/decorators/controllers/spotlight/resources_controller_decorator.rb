@@ -12,9 +12,6 @@ Spotlight::ResourcesController.class_eval do
       # but Resource.data should index the string value, data: { k => 'v' }
     end
     if @resource.save_and_index
-      if @resource.imported?
-        flash[:notice] = "Your item is being imported from Vault. Please check back later or refresh the page."
-      end
       redirect_to spotlight.admin_exhibit_catalog_path(@resource.exhibit, sort: :timestamp)
     else
       flash[:error] = @resource.errors.full_messages.to_sentence if @resource.errors.present?
