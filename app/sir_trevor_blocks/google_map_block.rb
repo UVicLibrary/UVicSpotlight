@@ -11,18 +11,22 @@ class GoogleMapBlock < SirTrevorRails::Block
   	items = Array.new
     solr = RSolr.connect url: Blacklight::Configuration.new.connection_config[:url]
 
-    #wade, castri, norbury, abkhazi
     slug_filter = "spotlight_exhibit_slugs_ssim:#{get_exhibit_slug}"
+    public_filter = "exhibit_#{get_exhibit_slug}_public_bsi:true"
 
-    query = "*:*"#self.search.nil? ? "*:*" : self.search.gsub(',',' OR ')
-    res = solr.get 'select', :params => {
-      :q=>query,
-      :start=>0,
-      :rows=>500,
-      :fl=> ["id", "spotlight_exhibit_slugs_ssim", "full_title_tesim", "spotlight_upload_dc_description_tesim", "thumbnail_url_ssm", "spotlight_upload_dc_Coverage-Spatial_Location_tesim", "spotlight_upload_dc_box_tesim"],
-      :fq=> ["spotlight_upload_dc_box_tesim:[* TO *]", slug_filter],
-      :wt=> "ruby"
+    query = self.search.nil? ? "*:*" : self.search.gsub(', ',',')
+    params = {
+      q: query,
+      rows: 500,
+      fl: ["id", "spotlight_exhibit_slugs_ssim", "full_title_tesim",
+           "spotlight_upload_dc_description_tesim", "thumbnail_url_ssm",
+           "spotlight_upload_dc_Coverage-Spatial_Location_tesim",
+           "spotlight_upload_dc_box_tesim"],
+      fq: ["spotlight_upload_dc_box_tesim:[* TO *]", slug_filter, public_filter],
+      wt: "ruby"
     }
+    params.merge!({ defType: "dismax" }) if self.search.present?
+    res = solr.get 'select', params: params
 
     # only return items that have a valid lat/long in its coordinates field
     res['response']['docs'].each do |d|
