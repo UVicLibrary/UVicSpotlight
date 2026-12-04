@@ -49,20 +49,15 @@ module Spotlight
       @document = search_service.fetch params[:id]
       @resource = @document.resource
 
-      if @document.uploaded_resource?
-        # @resource = @document.uploaded_resource
-        case @resource.file_type
-        when "image"
-          ImageIiifManifestPresenter
-        when "compound object"
-          CompoundObjectIiifManifestPresenter
-        else
-          # This shouldn't really matter because we don't use the
-          # manifests to display/view other file types anyway.
-          ImageIiifManifestPresenter
-        end
+      case @resource.file_type
+      when "image"
+        ImageIiifManifestPresenter
+      when "compound object"
+        CompoundObjectIiifManifestPresenter
       else
-        ImportIiifManifestPresenter
+        # This shouldn't really matter because we don't use the
+        # manifests to display/view other file types anyway.
+        ImageIiifManifestPresenter
       end
     end
 
