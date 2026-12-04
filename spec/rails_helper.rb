@@ -71,6 +71,13 @@ RSpec.configure do |config|
   # arbitrary gems may also be filtered via:
   # config.filter_gems_from_backtrace("gem name")
 
+  # Allows us to call expect(...).to not_change(...)
+  # See https://www.thegnar.com/blog/rspec-negated-matchers
+  RSpec::Matchers.define_negated_matcher :not_change, :change
+
+  # Adds our custom factories
+  Dir[Rails.root.join('spec', 'modified_factories', '**', '*.rb')].sort.each { |file| require file }
+
   config.before(:suite) do
     DatabaseCleaner.strategy = :truncation
     DatabaseCleaner.clean_with(:truncation)
