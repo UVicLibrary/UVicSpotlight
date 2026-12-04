@@ -95,7 +95,7 @@
             <% if can? :manage, User %>
               <%= link_to(t('.update'), admin_user_path(user),
                           data: { method: :patch, turbo_method: :patch },
-                          class: 'btn btn-sm btn-secondary') %>
+                          class: 'btn btn-sm btn-secondary') unless user == current_user %>
               <%= link_to(t('.destroy'), admin_user_path(user),
                           data: {
                             method: :delete,
