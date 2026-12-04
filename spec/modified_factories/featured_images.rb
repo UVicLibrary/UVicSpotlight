@@ -10,19 +10,19 @@ FactoryBot.modify do
 
     trait :video do
       image {
-        Rack::Test::UploadedFile.new(File.expand_path(Spotlight::Engine.root.join('spec', 'fixtures', 'avatar.png'), __dir__), "video/mp4")
+        Rack::Test::UploadedFile.new(File.expand_path(Rails.root.join('spec', 'fixtures', 'world.mp4'), __dir__), "video/mp4")
       }
     end
 
     trait :audio do
       image {
-        Rack::Test::UploadedFile.new(File.expand_path(Spotlight::Engine.root.join('spec', 'fixtures', 'avatar.png'), __dir__), "audio/mpeg")
+        Rack::Test::UploadedFile.new(File.expand_path(Rails.root.join('spec', 'fixtures', 'Apollo_11_recording_highlight_1.mp3'), __dir__), "audio/mpeg")
       }
     end
 
     trait :pdf do
       image {
-        Rack::Test::UploadedFile.new(File.expand_path(Spotlight::Engine.root.join('spec', 'fixtures', 'avatar.png'), __dir__), "application/pdf")
+        Rack::Test::UploadedFile.new(File.expand_path(Rails.root.join('spec', 'fixtures', 'An_Alpine_Divorce.pdf'), __dir__), "application/pdf")
       }
     end
 
