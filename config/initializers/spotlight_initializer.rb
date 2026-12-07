@@ -58,6 +58,10 @@ Spotlight::Engine.config.filter_resources_by_exhibit = true
 	  label: 'Abstract',
 	  form_field_type: :text_area),
 	Spotlight::UploadFieldConfig.new(
+		field_name: "spotlight_upload_Keyword_tesim",
+		label: 'Keyword',
+		form_field_type: :text_area),
+	Spotlight::UploadFieldConfig.new(
 	  field_name: "spotlight_upload_dc_Subjects_tesim",
 	  label: 'Subjects',
 	  form_field_type: :text_area),
