@@ -138,12 +138,8 @@ Spotlight::Engine.config.filter_resources_by_exhibit = true
 	  label: 'Collection',
 	  form_field_type: :text_area),
 	Spotlight::UploadFieldConfig.new(
-	  field_name: "spotlight_upload_dc_Coverage-Spatial_Location_tesim",
-	  label: 'Location(s)',
-	  form_field_type: :text_area),
-	Spotlight::UploadFieldConfig.new(
 	  field_name: "spotlight_upload_dc_Coverage-Spatial_Location_ftesim",
-	  label: 'Location(s) Facet',
+	  label: 'Location(s)',
 	  form_field_type: :text_area),
 	Spotlight::UploadFieldConfig.new(
 	  field_name: "spotlight_upload_Coverage-Temporal_tesim",
