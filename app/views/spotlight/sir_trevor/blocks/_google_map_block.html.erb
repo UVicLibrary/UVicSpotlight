@@ -23,6 +23,7 @@
     var description_key = "spotlight_upload_dc_description_tesim";
     var location_key = "spotlight_upload_dc_Coverage-Spatial_Location_tesim";
     var coordinates_key = "spotlight_upload_dc_box_tesim";
+    var coordinateRegex = RegExp(/-?\d{1,3}\.\d+/g);
     var openInfoWindow;
 
     function getLink(item) {
@@ -40,33 +41,67 @@
             center: {lat:48.463150, lng:-123.312189},
             mapId: id,
         });
-        const infoWindow = new google.maps.InfoWindow({
-            content: "",
-            disableAutoPan: true,
+        const locations = []; // Array of coordinates used to define map bounds
+        // Get group of unique coordinates
+        let coordinates = items.map((item) => {
+            let tmp = String(item[coordinates_key]).split(";");
+            for(let index = 0; index < tmp.length; index++) {
+                let lat = parseFloat(tmp[index].match(coordinateRegex)[0]);
+                let lng = parseFloat(tmp[index].match(coordinateRegex)[1]);
+                return `${lat}`+","+`${lng}`; //Normalize coordinates
+            }
         });
-        // Add some markers to the map.
-        const markers = locations.map((position, i) => {
-            const title = String(items[i][title_key]);
-            const thumbnail = String(items[i][thumbnail_key]);
-            const description = items[i][description_key] == null? "" : String(items[i][description_key]);
-            const link = getLink(items[i]);
-            const location = items[i][location_key] == null? "" : String(items[i][location_key]).split(";");
-            // Content box for infoWindow that's displayed when marker is clicked
-            const content =
-              '<h4>' + title + '</h4>'+
-              '<div style="display: table;">'+
-              '<div style="display: table-row">'+
-              '<div style="display: table-cell;"><img src="'+ thumbnail +'" alt ="" height="60" width = "60"/></div>'+
-              '<div style="display: table-cell; vertical-align: top; padding-left: 10px;">'+ description +'</div>'+
-              '</div>'+
-              '<div style="display: table-row">'+
-              '<div style="display: table-cell; padding-top:5px;""><a href = '+ link +'>View</a></div>'+
-              '<div style="display: table-cell; text-align: right">'+ location +'</div>'+
-              '</div>'+
-              '</div>';
+        // Link associated items to each unique coordinate option
+        var itemsByCoordinate = new Object();
+        coordinates.forEach((coordinate) => {
+            let temp = coordinate;
+            itemsByCoordinate[coordinate] = items.filter((item) => {
+                let tmp = String(item[coordinates_key]).split(";").filter(item => item !== "");
+                let normalizedCoordinates = tmp.map((coordinate) => {
+                    let lat = parseFloat(coordinate.match(coordinateRegex)[0]);
+                    let lng = parseFloat(coordinate.match(coordinateRegex)[1]);
+                    return `${lat}`+","+`${lng}`; //Normalize coordinates
+                });
+                return normalizedCoordinates.includes(temp);
+            });
+        });
 
+        // Create the markers
+        const markers = Object.entries(itemsByCoordinate).map((list) => {
+            let coordinate = list[0]; // The coordinate (key)
+            let itemList = list[1]; // List of items under current coordinate (value)
+
+            const loc = coordinate.split(",");
+            let lat = parseFloat(loc[0]);
+            let lng = parseFloat(loc[1]);
+            locations.push({lat: lat, lng: lng}); // Add coordinate to location for map bounds
+
+            // Create content for each item to be attached to infoWindow
+            let content = ""; // Reset content for current coordinate
+            let title = "";
+            itemList.forEach((item) => {
+                title = String(item[title_key]);
+                const thumbnail = String(item[thumbnail_key]);
+                const description = item[description_key] == null ? "" : String(item[description_key]);
+                const link = getLink(item);
+                const location = item[location_key] == null ? "" : String(item[location_key]).split(";");
+                // Content box for infoWindow that's displayed when marker is clicked
+                content +=
+                  '<h4>' + title + '</h4>' +
+                  '<div style="display: table;">' +
+                  '<div style="display: table-row">' +
+                  '<div style="display: table-cell;"><img src="' + thumbnail + '" alt ="" height="60" width = "60"/></div>' +
+                  '<div style="display: table-cell; vertical-align: top; padding-left: 10px;">' + description + '</div>' +
+                  '</div>' +
+                  '<div style="display: table-row">' +
+                  '<div style="display: table-cell; padding-top:5px;""><a href = ' + link + '>View</a></div>' +
+                  '<div style="display: table-cell; text-align: right">' + location + '</div>' +
+                  '</div>' +
+                  '</div>';
+            });
+            // Create marker and add event listener to display infoWindow content
             const marker = new google.maps.marker.AdvancedMarkerElement({
-                position,
+                position: {lat: lat, lng: lng},
                 gmpClickable: true, //required for marker element to be clickable
             });
             const infoWindow = new google.maps.InfoWindow({
@@ -75,7 +110,7 @@
             });
             // open info window when marker is clicked
             marker.addEventListener("gmp-click", () => {
-                if(openInfoWindow != undefined) {
+                if (openInfoWindow != undefined) {
                     openInfoWindow.close();
                 }
                 openInfoWindow = infoWindow;
@@ -90,22 +125,11 @@
 
         // Add a marker clusterer to manage the markers.
         const markerCluster = new markerClusterer.MarkerClusterer({ markers, map });
-        var bounds = new google.maps.LatLngBounds();
+        var bounds = new google.maps.LatLngBounds(); // Sets the initial view to center on all item's pins
         for (var i = 0; i < locations.length; i++) {
             bounds.extend(locations[i]);
         }
         map.fitBounds(bounds);
-    }
-
-    const locations = [];
-    var coordinateRegex = RegExp(/-?\d{1,3}\.\d+/g);
-    var lat;
-    var lng;
-    // Create valid lat lng format from coordinates
-    for(let index = 0; index < items.length; index++) {
-        lat = parseFloat(items[index][coordinates_key][0].match(coordinateRegex)[0]);
-        lng = parseFloat(items[index][coordinates_key][0].match(coordinateRegex)[1]);
-        locations.push({lat: lat, lng: lng});
     }
 
     initMap();
