@@ -76,45 +76,45 @@ class EdtfDateService
   # https://github.com/duke-libraries/edtf-humanize
   def humanized
     # Open-ended date intervals
-    if "#{@date_string}".include?("../")
-      result = "Before #{@parsed_date.humanize.capitalize}"
-    elsif "#{@date_string}".include?("/..")
-      result = @parsed_date.humanize.capitalize
-    else
-      case @parsed_date
-      when EDTF::Set
-        result = @parsed_date.humanize
-      when Array # when we have a date set that edtf gem can't parse
-        dates = @parsed_date.map do |date|
-          date.try(:humanize) ? date.humanize : self.class.new(date.to_s).humanized
-        end
-        if @date_string.include?("[") # choice of...
-          result = dates.to_sentence(two_words_connector: " or ", last_word_connector: ", or ")
-        elsif @date_string.include?("{") # inclusive set
-          result = dates.to_sentence
-        end
-      when EDTF::Interval
-        from_date = @date_string.split('/')[0].gsub('/..','open')
-        to_date = @date_string.split('/')[1].gsub('/..','open')
-        if pre_1000_interval?
-          from = parse_date_before_1000(from_date).humanize.gsub(/^0/,'')
-          to = parse_date_before_1000(to_date).humanize.gsub(/^0/,'')
-        else
-          from = Date.edtf(from_date).humanize
-          to = Date.edtf(to_date).humanize
-        end
-        result = "#{from}#{I18n.t('edtf.terms.interval_connector_day')}#{to}"
-      when EDTF::Century, EDTF::Decade, EDTF::Season
-        # edtf gem doesn't handle centuries, decades, or seasons with qualifiers,
-        # so we need to apply it ourselves
-        result = apply_humanized_approximate_or_uncertain(@parsed_date, @date_string.last)
-      when Date
-        # edtf gem doesn't pre-1000 AD dates with qualifiers, so we need to apply it ourselves
-        result = apply_humanized_approximate_or_uncertain(@parsed_date.humanize, @date_string.last)
-      when String # "unknown" or "no date"
-        result = @parsed_date
-      end
-    end
+    result = if "#{@date_string}".include?("../")
+               "Before #{@parsed_date.humanize.capitalize}"
+             elsif "#{@date_string}".include?("/..")
+               @parsed_date.humanize.capitalize
+             else
+               case @parsed_date
+               when EDTF::Set
+                 @parsed_date.humanize
+               when Array # when we have a date set that edtf gem can't parse
+                 dates = @parsed_date.map do |date|
+                   date.try(:humanize) ? date.humanize : self.class.new(date.to_s).humanized
+                 end
+                 if @date_string.include?("[") # choice of...
+                   dates.to_sentence(two_words_connector: " or ", last_word_connector: ", or ")
+                 elsif @date_string.include?("{") # inclusive set
+                   dates.to_sentence
+                 end
+               when EDTF::Interval
+                 from_date = @date_string.split('/')[0].gsub('/..','open')
+                 to_date = @date_string.split('/')[1].gsub('/..','open')
+                 if pre_1000_interval?
+                   from = parse_date_before_1000(from_date).humanize.gsub(/^0/,'')
+                   to = parse_date_before_1000(to_date).humanize.gsub(/^0/,'')
+                 else
+                   from = Date.edtf(from_date).humanize
+                   to = Date.edtf(to_date).humanize
+                 end
+                 "#{from}#{I18n.t('edtf.terms.interval_connector_day')}#{to}"
+               when EDTF::Century, EDTF::Decade, EDTF::Season
+                 # edtf gem doesn't handle centuries, decades, or seasons with qualifiers,
+                 # so we need to apply it ourselves
+                 apply_humanized_approximate_or_uncertain(@parsed_date, @date_string.last)
+               when Date
+                 # edtf gem doesn't pre-1000 AD dates with qualifiers, so we need to apply it ourselves
+                 @parsed_date.humanize
+               when String # "unknown" or "no date"
+                 @parsed_date
+               end
+             end
     delete_prefix(result)
   end
 
@@ -143,7 +143,7 @@ class EdtfDateService
     # Remove all uncertainty and approximation markers before parsing
     # because edtf gem can't handle some types of dates with qualifiers
     # (e.g. decades, sets, seasons). The qualifiers will be added back later if necessary.
-    date_string = strip_markers(date_string.gsub('/..','/open'))
+    date_string = date_string.gsub('/..','/open')
     return Date.edtf(date_string) if Date.edtf(date_string) && !interval?
 
     if date_string == "unknown" or date_string == "no date"
@@ -204,16 +204,6 @@ class EdtfDateService
     string_dup = string.dup
     years.to_a.each { |match| string_dup.gsub!(match, match.delete_prefix('0')) }
     string_dup
-  end
-
-  # Remove all uncertainty and approximation markers
-  def strip_markers(date_string)
-    markers = ['%','?','~']
-    dup = date_string.dup
-    markers.each do |marker|
-      dup.gsub!(marker,'')
-    end
-    dup
   end
 
   def parse_interval(date_string)
