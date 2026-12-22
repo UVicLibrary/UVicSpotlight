@@ -140,9 +140,7 @@ class EdtfDateService
     # dates with qualifiers (e.g. approx, uncertain), and the special ".." syntax.
     return Date.edtf(date_string) if Date.edtf(date_string) && Date.edtf(date_string).is_a?(EDTF::Set)
 
-    # Remove all uncertainty and approximation markers before parsing
-    # because edtf gem can't handle some types of dates with qualifiers
-    # (e.g. decades, sets, seasons). The qualifiers will be added back later if necessary.
+
     date_string = date_string.gsub('/..','/open')
     return Date.edtf(date_string) if Date.edtf(date_string) && !interval?
 
@@ -155,6 +153,12 @@ class EdtfDateService
       parse_date_set(date_string)
     elsif interval?
       parse_interval(date_string)
+    elsif century_or_decade?(date_string)
+      # Remove all uncertainty and approximation markers before parsing
+      # because edtf gem can't handle centuries or decades with qualifiers.
+      # The qualifiers will be added back later if necessary.
+      date = strip_markers(date_string)
+      Date.edtf(date)
     elsif before_1000?(date_string)
       if date_string.end_with?('xx'||'XX') # century
         EDTF::Century.new(date_string.gsub('xx','00').to_i)
@@ -170,6 +174,28 @@ class EdtfDateService
         raise InvalidEdtfDateError.new("Could not parse date: \"#{date_string}.\" If date is unknown, use \"unknown\" or \"no date\"")
       end
     end
+  end
+
+  def century_or_decade?(date_string)
+    century?(date_string) || decade?(date_string)
+  end
+
+  def century?(date_string)
+    date_string.match?(/\d{2}(xx|XX)/)
+  end
+
+  def decade? (date_string)
+    date_string.match?(/\d{3}(x|X)/)
+  end
+
+  # Remove all uncertainty and approximation markers
+  def strip_markers(date_string)
+    markers = ['%','?','~']
+    dup = date_string.dup
+    markers.each do |marker|
+      dup.gsub!(marker,'')
+    end
+    dup
   end
 
   # Checks if date is a set of dates as described in "Set representation"
