@@ -23,7 +23,7 @@
     var description_key = "spotlight_upload_dc_description_tesim";
     var location_key = "spotlight_upload_dc_Coverage-Spatial_Location_tesim";
     var coordinates_key = "spotlight_upload_dc_box_tesim";
-    var coordinateRegex = RegExp(/-?\d{1,3}\.\d+/g);
+    var coordinateRegex = RegExp(/-?\d{1,3}(\.\d*)?/g);
     var openInfoWindow;
 
     function getLink(item) {

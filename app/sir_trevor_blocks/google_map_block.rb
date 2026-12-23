@@ -30,7 +30,7 @@ class GoogleMapBlock < SirTrevorRails::Block
 
     # only return items that have a valid lat/long in its coordinates field
     res['response']['docs'].each do |d|
-      if d["spotlight_upload_dc_box_tesim"][0].match(/(-?\d{1,3}\.\d+)/) != nil
+      if d["spotlight_upload_dc_box_tesim"][0].match(/(-?\d{1,3}(\.\d*)?)/) != nil
         items.push(d)
       end
     end
