@@ -3,14 +3,6 @@ Spotlight::ResourcesController.class_eval do
   include Spotlight::Catalog
 
   def create
-    if @resource.url.present?
-      manifest = @resource.iiif_manifests.first # See /models/spotlight/resources/vault_iiif_manifest.rb
-      manifest.with_exhibit(@resource.exhibit)
-      manifest.with_resource(@resource)
-      @resource.file_name = "default.jpg" # needed for calculating resource.file_type
-      @resource.data = manifest.manifest_metadata.transform_values { |v| v.first unless v.nil? } # We want to index the SolrDocument with a multiple value ({ k => ['v'] }
-      # but Resource.data should index the string value, data: { k => 'v' }
-    end
     if @resource.save_and_index
       redirect_to spotlight.admin_exhibit_catalog_path(@resource.exhibit, sort: :timestamp)
     else
